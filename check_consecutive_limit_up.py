@@ -37,7 +37,10 @@ def check(day):
         errors['解析'] = str(exc)
 
     ladder = result.get('ladder', {})
-    for board in range(20, 1, -1):
+    boards = (5, 4, 3, 2)
+    if set(responses) - set(boards):
+        errors['请求'] = '存在无效的 PidType'
+    for board in boards:
         if board in errors:
             continue
         raw = responses.get(board)
@@ -52,8 +55,13 @@ def check(day):
             errors[board] = 'info 格式异常'
         elif raw.get('date', day) != day or (len(info) > 1 and info[1] != day):
             errors[board] = '响应日期不符'
-        elif len(info[0]) != len(ladder.get(board, [])):
-            errors[board] = '原始与解析后的股票数量不一致'
+        else:
+            expected = sorted((int(row[15]), row[0]) for row in info[0]
+                              if len(row) > 15 and str(row[15]).isdecimal())
+            actual = sorted((days, stock['股票代码']) for days, stocks in ladder.items()
+                            if min(days, 5) == board for stock in stocks)
+            if len(expected) != len(info[0]) or expected != actual:
+                errors[board] = '连板天数缺失或解析后的股票梯队与原始响应不一致'
 
     content = json.dumps(responses, ensure_ascii=False, indent=2)
     print(content)
@@ -65,7 +73,7 @@ def check(day):
         path = DATA_DIR / 'consecutive_limit_up' / f'{day}.json'
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content + '\n', encoding='utf-8')
-    print(f'已保存 {len(responses)}/19 份响应：{path}')
+    print(f'已保存 {len(responses)}/{len(boards)} 份响应：{path}')
     for board, stocks in ladder.items():
         names = '、'.join(f"{s['股票名称']}({s['股票代码']})" for s in stocks)
         print(f'{board} 板 {len(stocks)} 只：{names}')

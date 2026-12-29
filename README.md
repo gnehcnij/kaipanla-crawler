@@ -24,7 +24,7 @@
 | 方法 | 用途 |
 |---|---|
 | `get_limit_up_ladder` | 按日期统计各梯队数量、连板率、破板率和昨日涨停股表现 |
-| `get_consecutive_limit_up` | 按日期逐级查询二板至二十板股票及最高板 |
+| `get_consecutive_limit_up` | 每日查询二板、三板、四板、五板及以上，按实际连板天数分组并提取最高板 |
 | `get_market_limit_up_ladder` | 获取实时或历史市场梯队、反包股和高度标记 |
 | `get_sector_limit_up_ladder` | 按板块查看实时或历史连板梯队 |
 | `get_realtime_board_stocks` | 查询指定梯队个股；`board_type` 为 1 至 4，或 5（五板及以上） |

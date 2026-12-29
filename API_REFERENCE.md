@@ -234,14 +234,16 @@ for sector in data['sectors']:
 **获取连板梯队详细信息（含题材）**
 
 ```python
-def get_consecutive_limit_up(date=None, timeout=60)
+def get_consecutive_limit_up(date=None, timeout=None)
 ```
 
-**功能**: 获取指定日期的连板梯队情况，包含最高板个股名称和题材信息。
+**功能**: 每日只请求 `PidType=5、4、3、2`。`5` 包含所有五板及以上股票，`ladder` 按每只股票的实际连板天数分组，最高板名称和题材仅取自最高梯队。
+
+运行 `python check_consecutive_limit_up.py 2026-12-02` 可核对分组。`data/consecutive_limit_up/2026-12-02.json` 按请求参数保存四份完整响应，六板及以上股票仍在原始响应的 `"5"` 下。
 
 **参数**:
 - `date` (str, 可选): 日期，格式 `YYYY-MM-DD`，默认当前日期
-- `timeout` (int): 超时时间（秒），默认60秒
+- `timeout` (int): 单次请求超时时间（秒），默认 `None`
 
 **返回**: `dict`
 ```python

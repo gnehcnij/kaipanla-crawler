@@ -599,11 +599,9 @@ class KaipanlaCrawler:
         
         # 存储所有连板数据
         ladder_data = {}
-        max_consecutive = 0
-        max_stocks = []
-        
-        # 从高到低尝试获取连板数据（最多尝试到20连板）
-        for pid_type in range(20, 1, -1):
+
+        # PidType=5 包含五板及以上，不接受单独的六板及更高参数。
+        for pid_type in (5, 4, 3, 2):
             data = {
                 "Order": "0",
                 "a": "DailyLimitPerformance",
@@ -634,34 +632,28 @@ class KaipanlaCrawler:
                 if result and result.get("errcode") == "0":
                     info = result.get("info", [])
                     if info and len(info) > 0 and len(info[0]) > 0:
-                        # 有数据，说明存在这个连板高度
                         stock_list = info[0]
-                        
-                        # 解析股票信息
-                        stocks = []
                         for stock_data in stock_list:
                             if len(stock_data) >= 13:
+                                days = pid_type
+                                if len(stock_data) > 15 and str(stock_data[15]).isdecimal():
+                                    days = int(stock_data[15])
                                 stock_info = {
                                     "股票代码": stock_data[0],
                                     "股票名称": stock_data[1],
-                                    "连板天数": stock_data[15] if len(stock_data) > 15 and stock_data[15] not in (None, "") else pid_type,
+                                    "连板天数": days,
                                     "题材": stock_data[5] if len(stock_data) > 5 else "",
                                     "概念": stock_data[12] if len(stock_data) > 12 else ""
                                 }
-                                stocks.append(stock_info)
-                        
-                        if stocks:
-                            ladder_data[pid_type] = stocks
-                            
-                            # 更新最高连板
-                            if pid_type > max_consecutive:
-                                max_consecutive = pid_type
-                                max_stocks = stocks
+                                ladder_data.setdefault(days, []).append(stock_info)
             
             except Exception as e:
                 # 忽略错误，继续尝试下一个连板高度
                 continue
         
+        ladder_data = dict(sorted(ladder_data.items(), reverse=True))
+        max_consecutive = max(ladder_data, default=0)
+        max_stocks = ladder_data.get(max_consecutive, [])
         # 如果没有找到任何连板数据，返回空结果
         if max_consecutive == 0:
             return {
