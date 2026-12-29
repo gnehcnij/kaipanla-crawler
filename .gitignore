@@ -35,7 +35,7 @@ env/
 
 # Data files (user-generated)
 data/*.csv
-data/*.json
+data/**/*.json
 !data/.gitkeep
 
 # Archives and tests output
