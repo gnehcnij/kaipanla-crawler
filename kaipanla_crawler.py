@@ -566,13 +566,97 @@ class KaipanlaCrawler:
             print(f"请求板块数据失败 ({date}): {e}")
             return {"summary": {}, "sectors": []}
     
+    def get_board_stocks(self, board_type=None, date=None, timeout=12):
+        """返回实时或指定日期的涨停股票列表。1～4 为对应梯队，5 为五板及以上。
+
+        省略 board_type 时查询全部五组；date 为 YYYY-MM-DD，省略时查询实时行情。
+        board_type 表示请求分组，consecutive_days 表示实际连板天数。
+        请求或校验失败会抛出异常，防止把不完整的列表当成全部行情。
+        """
+        if board_type is not None and (type(board_type) is not int or not 1 <= board_type <= 5):
+            raise ValueError("board_type 必须为 1 至 5 的整数，或 None")
+        if date is not None:
+            if not isinstance(date, str) or len(date) != 10:
+                raise ValueError("date 必须为 YYYY-MM-DD 格式")
+            datetime.strptime(date, "%Y-%m-%d")
+
+        boards = range(1, 6) if board_type is None else (board_type,)
+        stocks = []
+        trading_day = date
+        for board in boards:
+            rows, actual_day = self._fetch_board_rows(board, date, timeout)
+            if trading_day is not None and actual_day != trading_day:
+                raise ValueError(f"{board} 板行情日期不符：期望 {trading_day}，收到 {actual_day}")
+            trading_day = actual_day
+            for row in rows:
+                stock = self._parse_board_stock(row, board)
+                if min(stock['consecutive_days'], 5) != board:
+                    raise ValueError(f"{stock['stock_code']} 的连板天数与梯队不符")
+                stocks.append(stock)
+        return stocks
+
+    def _fetch_board_rows(self, board, date, timeout):
+        historical = date is not None
+        data = {
+            'Order': '0', 'a': 'DailyLimitPerformance', 'st': '2000',
+            'c': 'HisHomeDingPan' if historical else 'HomeDingPan',
+            'PhoneOSNew': '1', 'DeviceID': str(uuid.uuid4()),
+            'VerSion': '5.21.0.2', 'Index': '0', 'PidType': str(board),
+            'apiv': 'w42', 'Type': '4',
+        }
+        if historical:
+            data['Day'] = date
+        response = requests.post(
+            self.base_url if historical else self.sector_base_url,
+            data=data, headers=self.headers if historical else self.sector_headers,
+            timeout=timeout, proxies={'http': None, 'https': None},
+        )
+        response.raise_for_status()
+        result = response.json()
+        if not isinstance(result, dict):
+            raise ValueError(f"{board} 板响应格式异常")
+        if str(result.get('errcode')) != '0':
+            raise ValueError(f"{board} 板查询失败：{result.get('errcode')} {result.get('errmsg', '')}")
+        info = result.get('info')
+        if not isinstance(info, list) or not info or not isinstance(info[0], list):
+            raise ValueError(f"{board} 板缺少股票列表")
+        actual_day = info[1] if len(info) > 1 else result.get('date')
+        if not isinstance(actual_day, str) or not actual_day:
+            raise ValueError(f"{board} 板缺少行情日期")
+        return info[0], actual_day
+
+    @staticmethod
+    def _parse_board_stock(row, board, *, legacy_history=False):
+        # 旧历史接口只需要前 13 个字段，缺少连板天数时保留原回退规则。
+        if not isinstance(row, list) or len(row) < (13 if legacy_history else 23):
+            raise ValueError(f"{board} 板股票字段不完整")
+        days = row[15] if len(row) > 15 else None
+        if not str(days).isdecimal():
+            if not legacy_history:
+                raise ValueError(f"{row[0]} 缺少有效连板天数")
+            days = board
+        stock = {
+            'stock_code': row[0], 'stock_name': row[1], 'board_type': board,
+            'timestamp': row[4], 'limit_up_reason': row[5], 'turnover': row[6],
+            'circulating_market_cap': row[7], 'main_buy': row[8], 'main_sell': row[9],
+            'main_net_inflow': row[10], 'seal_amount': row[11], 'concepts': row[12],
+            'consecutive_days': int(days),
+        }
+        if len(row) >= 23:
+            stock.update({
+                'total_market_cap': row[13], 'amplitude': row[14], 'change_pct': row[17],
+                'sector_code': row[19], 'sector_limit_up_count': row[20],
+                'limit_up_price': row[21], 'limit_up_pct': row[22],
+            })
+        return stock
+
     def get_consecutive_limit_up(self, date=None, timeout=None):
         """
         获取指定日期的连板梯队情况
         
         Args:
             date: 日期，格式YYYY-MM-DD，默认为当前日期
-            timeout: 超时时间（秒），默认1600秒
+            timeout: 单次请求超时时间（秒），默认 None
             
         Returns:
             dict: 包含连板梯队信息
@@ -602,54 +686,22 @@ class KaipanlaCrawler:
 
         # PidType=5 包含五板及以上，不接受单独的六板及更高参数。
         for pid_type in (5, 4, 3, 2):
-            data = {
-                "Order": "0",
-                "a": "DailyLimitPerformance",
-                "st": "2000",
-                "c": "HisHomeDingPan",
-                "PhoneOSNew": "1",
-                "DeviceID": str(uuid.uuid4()),
-                "VerSion": "5.21.0.2",
-                "Index": "0",
-                "PidType": str(pid_type),
-                "apiv": "w42",
-                "Type": "4",
-                "Day": date
-            }
-            
             try:
-                response = requests.post(
-                    self.base_url,
-                    data=data,
-                    headers=self.headers,
-                    verify=False,
-                    proxies={'http': None, 'https': None},
-                    timeout=timeout
-                )
-                response.raise_for_status()
-                result = response.json()
-                
-                if result and result.get("errcode") == "0":
-                    info = result.get("info", [])
-                    if info and len(info) > 0 and len(info[0]) > 0:
-                        stock_list = info[0]
-                        for stock_data in stock_list:
-                            if len(stock_data) >= 13:
-                                days = pid_type
-                                if len(stock_data) > 15 and str(stock_data[15]).isdecimal():
-                                    days = int(stock_data[15])
-                                stock_info = {
-                                    "股票代码": stock_data[0],
-                                    "股票名称": stock_data[1],
-                                    "连板天数": days,
-                                    "题材": stock_data[5] if len(stock_data) > 5 else "",
-                                    "概念": stock_data[12] if len(stock_data) > 12 else ""
-                                }
-                                ladder_data.setdefault(days, []).append(stock_info)
-            
-            except Exception as e:
-                # 忽略错误，继续尝试下一个连板高度
+                rows, actual_day = self._fetch_board_rows(pid_type, date, timeout)
+                if actual_day != date:
+                    raise ValueError(f"行情日期不符：{actual_day}")
+            except (requests.RequestException, ValueError) as exc:
+                print(f"获取历史 {pid_type} 板失败：{exc}")
                 continue
+            for row in rows:
+                if not isinstance(row, list) or len(row) < 13:
+                    continue
+                stock = self._parse_board_stock(row, pid_type, legacy_history=True)
+                days = stock['consecutive_days']
+                ladder_data.setdefault(days, []).append({
+                    '股票代码': stock['stock_code'], '股票名称': stock['stock_name'],
+                    '连板天数': days, '题材': stock['limit_up_reason'], '概念': stock['concepts'],
+                })
         
         ladder_data = dict(sorted(ladder_data.items(), reverse=True))
         max_consecutive = max(ladder_data, default=0)
@@ -1570,7 +1622,7 @@ class KaipanlaCrawler:
                 3: 三板
                 4: 四板
                 5: 五板及以上
-            timeout: 超时时间（秒），默认60秒
+            timeout: 单次请求超时时间（秒），默认 None
             
         Returns:
             list: 股票列表，每个股票包含：
@@ -1601,83 +1653,19 @@ class KaipanlaCrawler:
             second_board = crawler.get_realtime_board_stocks(board_type=2)
             print(f"二板股票: {len(second_board)}只")
         """
-        # 构造请求参数
-        data_params = {
-            "Order": "0",
-            "a": "DailyLimitPerformance",
-            "st": "2000",
-            "c": "HomeDingPan",
-            "PhoneOSNew": "1",
-            "DeviceID": str(uuid.uuid4()),
-            "VerSion": "5.21.0.2",
-            "Index": "0",
-            "PidType": str(board_type),
-            "apiv": "w42",
-            "Type": "4"
-        }
-        
         try:
-            response = requests.post(
-                self.sector_base_url,
-                data=data_params,
-                headers=self.sector_headers,
-                verify=False,
-                proxies={'http': None, 'https': None},
-                timeout=timeout
-            )
-            response.raise_for_status()
-            result = response.json()
-            
-            if not result or result.get("errcode") != "0":
-                print(f"获取实时{board_type}板股票失败: {result.get('errcode', 'unknown error')}")
+            if isinstance(board_type, str) and board_type in ('1', '2', '3', '4', '5'):
+                board_type = int(board_type)
+            if type(board_type) is not int or not 1 <= board_type <= 5:
                 return []
-            
-            # 解析股票列表
-            # 数据结构: result['info'][0] 是股票数组列表
-            stocks = []
-            info = result.get("info", [])
-            
-            if not info or len(info) < 1:
-                return []
-            
-            stock_list = info[0] if isinstance(info[0], list) else []
-            
-            for stock_data in stock_list:
-                if not isinstance(stock_data, list) or len(stock_data) < 23:
-                    continue
-                
-                stock_info = {
-                    "stock_code": stock_data[0],
-                    "stock_name": stock_data[1],
-                    "board_type": board_type,
-                    "timestamp": stock_data[4],
-                    "limit_up_reason": stock_data[5],
-                    "turnover": stock_data[6],
-                    "circulating_market_cap": stock_data[7],
-                    "main_buy": stock_data[8],
-                    "main_sell": stock_data[9],
-                    "main_net_inflow": stock_data[10],
-                    "seal_amount": stock_data[11],
-                    "concepts": stock_data[12],
-                    "total_market_cap": stock_data[13],
-                    "amplitude": stock_data[14],
-                    "consecutive_days": stock_data[15],
-                    "change_pct": stock_data[17] if len(stock_data) > 17 else 0,
-                    "sector_code": stock_data[19] if len(stock_data) > 19 else "",
-                    "sector_limit_up_count": stock_data[20] if len(stock_data) > 20 else 0,
-                    "limit_up_price": stock_data[21] if len(stock_data) > 21 else 0,
-                    "limit_up_pct": stock_data[22] if len(stock_data) > 22 else 0,
-                }
-                stocks.append(stock_info)
-            
-            return stocks
-            
-        except Exception as e:
-            print(f"请求实时{board_type}板股票失败: {e}")
-            import traceback
-            traceback.print_exc()
+            rows, _ = self._fetch_board_rows(board_type, None, timeout)
+            # 与旧接口一致，跳过短记录，不影响同组其他股票。
+            return [self._parse_board_stock(row, board_type) for row in rows
+                    if isinstance(row, list) and len(row) >= 23]
+        except (requests.RequestException, ValueError) as exc:
+            print(f'请求实时{board_type}板股票失败: {exc}')
             return []
-    
+
     def get_realtime_all_boards_stocks(self, timeout=None):
         """
         获取实时所有连板的股票列表（首板到五板以上）

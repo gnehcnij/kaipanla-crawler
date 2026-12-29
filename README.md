@@ -4,7 +4,7 @@
 
 ## 项目主要功能清单
 
-按用途列出 [KaipanlaCrawler](kaipanla_crawler.py) 的 43 个公开查询方法。表中列出方法名，调用参数见源码和 [API 参考](API_REFERENCE.md)。清单依据源码整理，仅部分接口经过联网验证。
+按用途列出 [KaipanlaCrawler](kaipanla_crawler.py) 的 44 个公开查询方法。表中列出方法名，调用参数见源码和 [API 参考](API_REFERENCE.md)。清单依据源码整理，仅部分接口经过联网验证。
 
 ### 市场行情与情绪
 
@@ -23,6 +23,7 @@
 
 | 方法 | 用途 |
 |---|---|
+| `get_board_stocks` | [统一查询实时或历史涨停明细](API_REFERENCE.md#统一查询涨停股票)，默认含首板，支持指定梯队 |
 | `get_limit_up_ladder` | 按日期统计各梯队数量、连板率、破板率和昨日涨停股表现 |
 | `get_consecutive_limit_up` | 每日查询二板、三板、四板、五板及以上，按实际连板天数分组并提取最高板 |
 | `get_market_limit_up_ladder` | 获取实时或历史市场梯队、反包股和高度标记 |
@@ -95,6 +96,13 @@ from kaipanla_crawler import KaipanlaCrawler
 
 # 创建爬虫实例
 crawler = KaipanlaCrawler()
+
+# 查询全部实时涨停股票、历史首板、历史五板及以上
+live = crawler.get_board_stocks()
+first = crawler.get_board_stocks(board_type=1, date="2026-12-02")
+high = crawler.get_board_stocks(board_type=5, date="2026-12-02")
+for stock in high:
+    print(stock['stock_name'], stock['consecutive_days'])
 
 # 1. 获取单日市场数据
 data = crawler.get_daily_data("2026-01-16")

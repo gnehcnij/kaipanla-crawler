@@ -87,6 +87,28 @@ print(series)
 
 ## 连板梯队接口
 
+### 统一查询涨停股票
+
+`get_board_stocks(board_type=None, date=None, timeout=12)` 返回扁平的 `list[dict]`。实时和历史使用相同字段。
+
+```python
+from kaipanla_crawler import KaipanlaCrawler
+
+crawler = KaipanlaCrawler()
+live = crawler.get_board_stocks()                         # 实时全部，含首板
+second = crawler.get_board_stocks(2)                     # 实时二板
+daily = crawler.get_board_stocks(date="2026-12-02")      # 历史全部，含首板
+first = crawler.get_board_stocks(1, date="2026-12-02")   # 历史首板
+high = crawler.get_board_stocks(5, date="2026-12-02")    # 历史五板及以上
+six = [s for s in high if s['consecutive_days'] == 6]    # 只取六板
+```
+
+- `board_type` 省略时按 1 至 5 的顺序查询并合并，共五次请求；指定整数 1 至 5 时只发一次请求。`timeout` 为每次请求的超时秒数。
+- 省略 `date` 使用实时接口；提供 `YYYY-MM-DD` 使用历史接口。各梯队响应日期必须一致，历史日期还必须与请求匹配。
+- 每条记录包含 `stock_code`、`stock_name`、`board_type`（请求分组）、`consecutive_days`（实际天数）、`limit_up_reason`、`concepts`、`sector_code`、`limit_up_price` 等。资金和市值字段沿用原实时方法的映射，含义及单位尚未独立核实。
+- 有效的空梯队返回 `[]`。业务错误、日期不符或字段不完整会抛出 `ValueError`，网络和 HTTP 错误由 `requests` 抛出。任一梯队失败时不会返回部分列表。
+- 旧方法保留原返回结构：`get_realtime_board_stocks` 默认首板；`get_realtime_all_boards_stocks` 返回分组和统计；`get_consecutive_limit_up` 仍从二板开始，按实际高度分组并提取最高板。
+
 ### 3. get_market_limit_up_ladder() ⭐
 **获取全市场连板梯队（实时/历史）**
 
