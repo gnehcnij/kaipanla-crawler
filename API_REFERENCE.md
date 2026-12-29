@@ -1,5 +1,7 @@
 # 开盘啦爬虫 API 参考文档
 
+完整索引见 [README 的项目主要功能清单](README.md#项目主要功能清单)。本文详述部分方法，并保留旧版接口记录。
+
 ## 目录
 
 1. [核心数据接口](#核心数据接口)
@@ -288,7 +290,7 @@ for consecutive, stocks in sorted(data['ladder'].items(), reverse=True):
 **获取涨停原因板块数据**
 
 ```python
-def get_sector_ranking(date=None, index=0, timeout=60)
+def get_sector_ranking(date=None, index=0, timeout=None)
 ```
 
 **功能**: 获取按涨停原因分类的板块数据，包含每个板块的涨停股票详情。
@@ -296,7 +298,7 @@ def get_sector_ranking(date=None, index=0, timeout=60)
 **参数**:
 - `date` (str, 可选): 日期，格式 `YYYY-MM-DD`，默认当前日期
 - `index` (int): 分页索引，默认0（第一页）
-- `timeout` (int): 超时时间（秒），默认60秒
+- `timeout` (int): 超时时间（秒），默认 `None`
 
 **返回**: `dict`
 ```python
@@ -469,6 +471,8 @@ print(df.head())
 
 ## 市场监控接口
 
+> 以下两个方法为旧版记录，当前 `KaipanlaCrawler` 未定义它们。查询实时涨跌家数请使用 `get_realtime_market_mood(timeout=12)`。
+
 ### 10. get_abnormal_stocks()
 **获取异动个股（实时）**
 
@@ -582,10 +586,9 @@ crawler = KaipanlaCrawler()
 today_data = crawler.get_daily_data("2026-01-20")
 print(f"涨停数: {today_data['涨停数']}, 连板率: {today_data['连板率']}%")
 
-# 2. 获取实时全市场连板梯队
-market_ladder = crawler.get_market_limit_up_ladder()
-print(f"实时涨停: {market_ladder['statistics']['total_limit_up']}只")
-print(f"最高板: {market_ladder['statistics']['max_consecutive']}连板")
+# 2. 分梯队查询实时涨停股票
+boards = crawler.get_realtime_all_boards_stocks(timeout=12)
+print(boards['statistics'])
 
 # 3. 获取板块连板梯队
 sector_ladder = crawler.get_sector_limit_up_ladder()
@@ -596,10 +599,8 @@ for sector in sector_ladder['sectors'][:5]:  # 显示前5个板块
 sector_ranking = crawler.get_sector_ranking("2026-01-20")
 print(f"市场概况: {sector_ranking['summary']}")
 
-# 5. 获取多头空头风向标
-sentiment = crawler.get_sentiment_indicator()
-print(f"多头: {sentiment['bullish_codes']}")
-print(f"空头: {sentiment['bearish_codes']}")
+# 5. 获取实时市场情绪
+print(crawler.get_realtime_market_mood(timeout=12))
 ```
 
 ---
