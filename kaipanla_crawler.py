@@ -342,6 +342,13 @@ class KaipanlaCrawler:
         if not result:
             return pd.DataFrame()
         info = result.get("info", {})
+        change_distribution = {}
+        for key in range(-10, 11):
+            raw_value = info.get(str(key))
+            try:
+                change_distribution[key] = int(raw_value)
+            except (TypeError, ValueError):
+                change_distribution[key] = None
         return pd.DataFrame({
             "日期": [result.get("date", date)],
             "涨停数": [int(info.get("ZT", 0))],
@@ -350,7 +357,15 @@ class KaipanlaCrawler:
             "实际跌停": [int(info.get("SJDT", 0))],
             "上涨家数": [int(info.get("SZJS", 0))],
             "下跌家数": [int(info.get("XDJS", 0))],
-            "平盘家数": [int(info.get("0", 0))]
+            "平盘家数": [int(info.get("0", 0))],
+            "上证量能": [info.get("szln")],
+            "沪深量能": [info.get("qscln")],
+            "昨日上证量能": [info.get("s_zrtj")],
+            "昨日沪深量能": [info.get("q_zrtj")],
+            "涨跌幅家数": [change_distribution],
+            "市场评价": [info.get("sign", "")],
+            # 疑似指数涨跌分布，18 个数值的分组和含义暂未确认。
+            "ZSZDFB": [info.get("ZSZDFB")]
         })
     
     def get_market_index(self, date=None):
