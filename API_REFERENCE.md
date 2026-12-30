@@ -108,6 +108,8 @@ six = [s for s in high if s['consecutive_days'] == 6]    # 只取六板
 - 每条记录包含 `stock_code`、`stock_name`、`is_margin`（名字旁是否有融字）、`board_type`（请求分组）、`consecutive_days`（实际天数）、`limit_up_reason`、`concepts`、`sector_code`、`limit_up_price` 等。
 - 当前涨停明细字段映射：`first_limit_up_time` = [4] 首次涨停时间戳，`seal_amount` = [6] 封单额，`max_seal_amount` = [7] 最大封单额，`main_net_amount` = [8] 主力净额，`main_buy` = [9] 主力买入，`main_sell` = [10] 主力卖出，`turnover` = [11] 成交额，`circulating_market_cap` = [13] 实际流通市值，`turnover_rate` = [14] 换手率，`amplitude` = [17] 振幅，`sector_limit_up_count` = [20] 涨停原因板块股票数。
 - `get_board_stocks()` 不保留旧的 `timestamp` 或 `change_pct` 字段；请分别使用 `first_limit_up_time`、`amplitude` 和 `limit_up_pct`。
+
+`get_sector_ranking()` 的板块内股票字段已按当前确认的原始下标解析：`涨停幅度`=[4]、`涨停时间`=[6]（秒级时间戳）、`封单额`=[8]、`连板描述`=[9]、`连板天数`=[10]、`板块`=[11]、`主力净额`=[12]、`成交额`=[13]、`换手率`=[14]、`实际流通市值`=[15]、`涨停原因`=[16]、`主题`=[17]、`是否开板`=[18]。原始下标 [2]、[3]、[5]、[7] 的业务含义暂未确认，当前不映射为业务字段。
 - 有效的空梯队返回 `[]`。业务错误、日期不符或字段不完整会抛出 `ValueError`，网络和 HTTP 错误由 `requests` 抛出。任一梯队失败时不会返回部分列表。
 - 旧方法保留原返回结构：`get_realtime_board_stocks` 默认首板；`get_realtime_all_boards_stocks` 返回分组和统计；`get_consecutive_limit_up` 仍从二板开始，按实际高度分组并提取最高板。
 

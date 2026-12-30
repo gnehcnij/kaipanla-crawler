@@ -501,57 +501,30 @@ class KaipanlaCrawler:
                 }
                 
                 # 解析该板块的涨停股票
-                # 原始数据数组结构（基于实际API返回）:
-                # [0]股票代码, [1]股票名称, [2]?, [3]?, [4]涨停价,
-                # [5]?, [6]未知(可能是时间戳), [7]?, [8]流通市值(元), [9]连板天数,
-                # [10]连板次数, [11]概念标签, [12]封单额(元), [13]主力资金(元),
-                # [14]首次封板时间(小时.分钟比例), [15]总市值(元), [16]涨停原因, [17]主题, [18]是否首板
-                # 注意: 该API不提供个股成交额数据
+                # 原始数据数组结构（已确认的字段）:
+                # [0]股票代码, [1]股票名称, [4]涨停幅度, [6]涨停时间戳,
+                # [8]封单额, [9]连板描述, [10]连板天数, [11]板块,
+                # [12]主力净额, [13]成交额, [14]换手率, [15]实际流通市值,
+                # [16]涨停原因, [17]主题, [18]是否开板。
+                # [2]、[3]、[5]、[7] 的业务含义暂未确认，不在解析结果中命名。
                 for stock in sector_data.get("StockList", []):
                     if len(stock) >= 19:  # 确保数据完整
-                        # 转换封板时间格式
-                        # API返回格式: 小时.分钟比例，如 20.41 表示 20:24
-                        seal_time_raw = stock[14] if stock[14] else ""
-                        seal_time = ""
-                        if seal_time_raw:
-                            try:
-                                # 尝试解析为时间格式
-                                hour = int(seal_time_raw)
-                                minute_decimal = seal_time_raw - hour
-                                minute = int(round(minute_decimal * 60))
-
-                                # 处理分钟进位
-                                if minute >= 60:
-                                    hour += minute // 60
-                                    minute = minute % 60
-
-                                # 只接受有效的小时范围 (0-23)
-                                if 0 <= hour <= 23:
-                                    seal_time = f"{hour:02d}:{minute:02d}:00"
-                                else:
-                                    # 超出范围的时间，可能是数据错误
-                                    seal_time = str(seal_time_raw)
-                            except:
-                                seal_time = str(seal_time_raw)
-
                         stock_info = {
                             "股票代码": stock[0],
                             "股票名称": stock[1],
-                            "涨停价": round(stock[4], 2) if stock[4] else 0,
-                            "成交额": 0,  # 该API不提供个股成交额，需要从其他数据源获取
-                            "流通市值": stock[8] if stock[8] else 0,  # 流通市值（元）
-                            "连板天数": stock[9],
-                            "连板次数": stock[10],
-                            "概念标签": stock[11],
-                            "封单额": stock[12] if stock[12] else 0,  # 封单额（元）
-                            "主力资金": stock[13] if stock[13] else 0,  # 主力资金净额（元）
-                            "首次封板时间": seal_time,  # 首次封板时间（已格式化）
-                            "总市值": stock[15] if stock[15] else 0,  # 总市值（元）
+                            "涨停幅度": stock[4],
+                            "涨停时间": stock[6],  # 秒级时间戳
+                            "封单额": stock[8],
+                            "连板描述": stock[9],
+                            "连板天数": stock[10],
+                            "板块": stock[11],
+                            "主力净额": stock[12],
+                            "成交额": stock[13],
+                            "换手率": stock[14],
+                            "实际流通市值": stock[15],
                             "涨停原因": stock[16] if stock[16] else "",
                             "主题": stock[17] if stock[17] else "",
-                            "是否首板": stock[18] if len(stock) > 18 else 0,
-                            # 兼容旧字段名
-                            "涨停时间": seal_time,  # 等同于首次封板时间
+                            "是否开板": stock[18],
                         }
                         sector_info["stocks"].append(stock_info)
                 
