@@ -105,7 +105,9 @@ six = [s for s in high if s['consecutive_days'] == 6]    # 只取六板
 
 - `board_type` 省略时按 1 至 5 的顺序查询并合并，共五次请求；指定整数 1 至 5 时只发一次请求。`timeout` 为每次请求的超时秒数。
 - 省略 `date` 使用实时接口；提供 `YYYY-MM-DD` 使用历史接口。各梯队响应日期必须一致，历史日期还必须与请求匹配。
-- 每条记录包含 `stock_code`、`stock_name`、`board_type`（请求分组）、`consecutive_days`（实际天数）、`limit_up_reason`、`concepts`、`sector_code`、`limit_up_price` 等。资金和市值字段沿用原实时方法的映射，含义及单位尚未独立核实。
+- 每条记录包含 `stock_code`、`stock_name`、`is_margin`（名字旁是否有融字）、`board_type`（请求分组）、`consecutive_days`（实际天数）、`limit_up_reason`、`concepts`、`sector_code`、`limit_up_price` 等。
+- 当前涨停明细字段映射：`first_limit_up_time` = [4] 首次涨停时间戳，`seal_amount` = [6] 封单额，`max_seal_amount` = [7] 最大封单额，`main_net_amount` = [8] 主力净额，`main_buy` = [9] 主力买入，`main_sell` = [10] 主力卖出，`turnover` = [11] 成交额，`circulating_market_cap` = [13] 实际流通市值，`turnover_rate` = [14] 换手率，`amplitude` = [17] 振幅，`sector_limit_up_count` = [20] 涨停原因板块股票数。
+- `get_board_stocks()` 不保留旧的 `timestamp` 或 `change_pct` 字段；请分别使用 `first_limit_up_time`、`amplitude` 和 `limit_up_pct`。
 - 有效的空梯队返回 `[]`。业务错误、日期不符或字段不完整会抛出 `ValueError`，网络和 HTTP 错误由 `requests` 抛出。任一梯队失败时不会返回部分列表。
 - 旧方法保留原返回结构：`get_realtime_board_stocks` 默认首板；`get_realtime_all_boards_stocks` 返回分组和统计；`get_consecutive_limit_up` 仍从二板开始，按实际高度分组并提取最高板。
 

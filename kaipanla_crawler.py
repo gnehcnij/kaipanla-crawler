@@ -636,16 +636,28 @@ class KaipanlaCrawler:
                 raise ValueError(f"{row[0]} 缺少有效连板天数")
             days = board
         stock = {
-            'stock_code': row[0], 'stock_name': row[1], 'board_type': board,
-            'timestamp': row[4], 'limit_up_reason': row[5], 'turnover': row[6],
-            'circulating_market_cap': row[7], 'main_buy': row[8], 'main_sell': row[9],
-            'main_net_inflow': row[10], 'seal_amount': row[11], 'concepts': row[12],
+            'stock_code': row[0],
+            'stock_name': row[1],
+            'is_margin': row[2] in (1, '1', True),
+            'board_type': board,
+            'first_limit_up_time': row[4],
+            'limit_up_reason': row[5],
+            'seal_amount': row[6],
+            'max_seal_amount': row[7],
+            'main_net_amount': row[8],
+            'main_buy': row[9],
+            'main_sell': row[10],
+            'turnover': row[11],
+            'concepts': row[12],
             'consecutive_days': int(days),
         }
         if len(row) >= 23:
             stock.update({
-                'total_market_cap': row[13], 'amplitude': row[14], 'change_pct': row[17],
-                'sector_code': row[19], 'sector_limit_up_count': row[20],
+                'circulating_market_cap': row[13],
+                'turnover_rate': row[14],
+                'amplitude': row[17],
+                'sector_code': row[19],
+                'sector_limit_up_count': row[20],
                 'limit_up_price': row[21], 'limit_up_pct': row[22],
             })
         return stock

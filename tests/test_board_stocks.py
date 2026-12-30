@@ -49,6 +49,32 @@ class BoardStocksTest(unittest.TestCase):
             self.assertEqual(call.kwargs['data']['Day'], DAY)
             self.assertEqual(call.kwargs['timeout'], 7)
 
+    def test_board_field_mapping(self):
+        values = row(5)
+        values[:23] = [
+            '002212', '天融信', 1, '', 1798508259, '数字经济',
+            348137792, 872173632, 119773745, 1242063078,
+            -1122289333, 2276713056, '量子科技、AI应用',
+            11960204126, 19.84, 5, 0, 13.3, '7天5板',
+            '801584', 22, 10.25, 9.98,
+        ]
+        self.payloads[5] = {'errcode': '0', 'info': [[values], DAY]}
+        stock = self.crawler.get_board_stocks(5, DAY)[0]
+        self.assertNotIn('timestamp', stock)
+        self.assertNotIn('change_pct', stock)
+        self.assertTrue(stock['is_margin'])
+        self.assertEqual(stock['first_limit_up_time'], 1798508259)
+        self.assertEqual(stock['seal_amount'], 348137792)
+        self.assertEqual(stock['max_seal_amount'], 872173632)
+        self.assertEqual(stock['main_net_amount'], 119773745)
+        self.assertEqual(stock['main_buy'], 1242063078)
+        self.assertEqual(stock['main_sell'], -1122289333)
+        self.assertEqual(stock['turnover'], 2276713056)
+        self.assertEqual(stock['circulating_market_cap'], 11960204126)
+        self.assertEqual(stock['turnover_rate'], 19.84)
+        self.assertEqual(stock['amplitude'], 13.3)
+        self.assertEqual(stock['sector_limit_up_count'], 22)
+
     def test_single_and_invalid_arguments(self):
         for board in (0, 6, True, '1'):
             with self.assertRaises(ValueError):

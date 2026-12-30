@@ -23,7 +23,7 @@
 
 | 方法 | 用途 |
 |---|---|
-| `get_board_stocks` | [统一查询实时或历史涨停明细](API_REFERENCE.md#统一查询涨停股票)，默认含首板，支持指定梯队 |
+| `get_board_stocks` | [统一查询实时或历史涨停明细](API_REFERENCE.md#统一查询涨停股票)，默认含首板，支持指定梯队；返回封单、主力、成交额、换手率、振幅等已核实字段 |
 | `get_limit_up_ladder` | 按日期统计各梯队数量、连板率、破板率和昨日涨停股表现 |
 | `get_consecutive_limit_up` | 每日查询二板、三板、四板、五板及以上，按实际连板天数分组并提取最高板 |
 | `get_market_limit_up_ladder` | 获取实时或历史市场梯队、反包股和高度标记 |
