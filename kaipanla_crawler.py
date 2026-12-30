@@ -486,8 +486,8 @@ class KaipanlaCrawler:
                 "下跌家数": nums.get("XDJS", 0),
                 "涨停数": nums.get("ZT", 0),
                 "跌停数": nums.get("DT", 0),
-                "涨跌比": round(nums.get("ZBL", 0), 2),
-                "昨日涨跌比": round(nums.get("yestRase", 0), 2)
+                "炸板率(%)": round(nums.get("ZBL", 0), 2),
+                "昨日涨停表现(%)": round(nums.get("yestRase", 0), 2)
             }
             
             # 解析板块列表

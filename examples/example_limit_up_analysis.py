@@ -24,7 +24,8 @@ def analyze_limit_up_sectors(date):
     print(f"\n【市场概况】")
     print(f"涨停数: {summary['涨停数']}, 跌停数: {summary['跌停数']}")
     print(f"上涨家数: {summary['上涨家数']}, 下跌家数: {summary['下跌家数']}")
-    print(f"涨跌比: {summary['涨跌比']}")
+    print(f"炸板率: {summary['炸板率(%)']}%")
+    print(f"昨日涨停表现: {summary['昨日涨停表现(%)']}%")
     
     # 板块统计
     sectors = data['sectors']

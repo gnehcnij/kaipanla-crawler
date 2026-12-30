@@ -42,7 +42,8 @@ def main():
     print(f"市场概况:")
     print(f"  涨停数: {limit_up_data['summary']['涨停数']}")
     print(f"  跌停数: {limit_up_data['summary']['跌停数']}")
-    print(f"  涨跌比: {limit_up_data['summary']['涨跌比']}")
+    print(f"  炸板率: {limit_up_data['summary']['炸板率(%)']}%")
+    print(f"  昨日涨停表现: {limit_up_data['summary']['昨日涨停表现(%)']}%")
     
     print(f"\n板块列表（前3个）:")
     for i, sector in enumerate(limit_up_data['sectors'][:3], 1):

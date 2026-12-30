@@ -33,6 +33,10 @@ class SectorRankingMappingTest(unittest.TestCase):
         with patch("kaipanla_crawler.requests.post", return_value=response):
             result = KaipanlaCrawler().get_sector_ranking("2026-12-29")
 
+        self.assertEqual(result["summary"]["炸板率(%)"], 20)
+        self.assertEqual(result["summary"]["昨日涨停表现(%)"], 2.89)
+        self.assertNotIn("涨跌比", result["summary"])
+        self.assertNotIn("昨日涨跌比", result["summary"])
         stock = result["sectors"][0]["stocks"][0]
         self.assertEqual(stock["涨停幅度"], 10)
         self.assertEqual(stock["涨停时间"], 1798507559)
